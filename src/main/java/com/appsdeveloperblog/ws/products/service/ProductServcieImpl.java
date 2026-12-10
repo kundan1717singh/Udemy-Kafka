@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 
 @Service
 public class ProductServcieImpl implements ProductService{
@@ -21,7 +22,7 @@ public class ProductServcieImpl implements ProductService{
     }
 
     @Override
-    public String createProduct(CreateProductRequestModel product) {
+    public String createProduct(CreateProductRequestModel product) throws ExecutionException, InterruptedException {
 
         String productId = UUID.randomUUID().toString();
 
@@ -29,27 +30,17 @@ public class ProductServcieImpl implements ProductService{
 
         ProductCreatedEvent productCreatedEvent = new ProductCreatedEvent(productId, product.title(), product.price(), product.quantity());
 
-        //This is Asynchronous call to Kafka topic. It will not block the thread and will return immediately after sending the event to Kafka topic.
-        //Also producer won't wait for the consumer to process the event. It will just send the event to Kafka topic and return immediately.
-        //If publish fails we won't get any error
-        //kafkaTemplate.send("product-created-events-topic", productId, productCreatedEvent);
+        logger.info("Before publishing a ProductCreatedEvent"  );
 
-        //lets call Synchronously to Kafka topic. It will block the thread until the event is sent to Kafka topic and we get a response from Kafka broker.
-        //we will use CompletableFuture to send the event to Kafka topic and get the response from Kafka broker.
-        CompletableFuture<SendResult<String, ProductCreatedEvent>> future = kafkaTemplate.send("product-created-events-topic", productId, productCreatedEvent);
+        SendResult<String, ProductCreatedEvent> result = kafkaTemplate
+                                                            .send("product-created-events-topic", productId, productCreatedEvent)
+                                                            .get();
 
-        future.whenComplete((result, exception) -> {
-            if (exception != null) {
-                // Handle the exception
-                logger.error("*******Failed to send event to Kafka topic: {}", exception.getMessage());
-            } else {
-                // Event sent successfully
-                logger.info("*******Event sent to Kafka topic successfully: {}", result.getRecordMetadata());
-            }
-        });
+        logger.info("Partition: {}", result.getRecordMetadata().partition());
+        logger.info("Topic: {}", result.getRecordMetadata().topic());
+        logger.info("Offset: {}", result.getRecordMetadata().offset());
 
         logger.info("******* Returning product id");
-        future.join(); // Wait for the CompletableFuture to complete before returning the productId
         return productId;
     }
 }
