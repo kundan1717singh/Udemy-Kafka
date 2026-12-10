@@ -33,7 +33,8 @@ public class ProductServcieImpl implements ProductService{
         logger.info("Before publishing a ProductCreatedEvent"  );
 
         SendResult<String, ProductCreatedEvent> result = kafkaTemplate
-                                                            .send("product-created-events-topic", productId, productCreatedEvent)
+                                                            //.send("product-created-events-
+                                                            .send("topic2", productId, productCreatedEvent)
                                                             .get();
 
         logger.info("Partition: {}", result.getRecordMetadata().partition());
