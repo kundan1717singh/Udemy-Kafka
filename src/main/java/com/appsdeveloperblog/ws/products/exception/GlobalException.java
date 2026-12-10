@@ -9,7 +9,7 @@ import java.util.Date;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class GlobalException extends Exception{
+public class GlobalException{
 
     private Date timestamp;
     private String message;
